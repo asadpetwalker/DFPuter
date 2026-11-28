@@ -6,16 +6,7 @@
   "PL_ROUTABILITY_DRIVEN": true,
   "FP_TAP_HORIZONTAL_HALO": 5.0,
   "FP_TAP_VERTICAL_HALO": 5.0,
-  "PDN_EXTEND_TO": "boundary",
-  "PDN_RAIL_LAYER": "Metal1",
-  "PDN_VERTICAL_LAYER": "Metal4",
-  "PDN_HORIZONTAL_LAYER": "Metal3",
-  "PDN_CORE_VERTICAL_LAYER": "Metal4",
-  "PDN_CORE_HORIZONTAL_LAYER": "Metal3",
-  "RT_MAX_LAYER": "Metal4",
-  "PDN_VOFFSET": 16.02,
   "PDN_MULTILAYER": false,
-  "DRT_OPT_ITERS": 64,
   "PDN_CFG": "dir::pdn_cfg.tcl",
   "MACROS": {
     "gf180mcu_ocd_ip_sram__sram256x8m8wm1": {
@@ -42,8 +33,8 @@
       "instances": {
         "sram_inst": {
           "location": [
-            40.0,
-            40.0
+            30.0,
+            30.0
           ],
           "orientation": "N"
         }
