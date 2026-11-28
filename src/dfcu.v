@@ -23,14 +23,14 @@ module ControlUnit (
 reg [8:0] result;
 
 always @(*) begin
-    reg_write = 1'b0;
-    mem_write = 1'b0;
+    reg_write  = 1'b0;
+    mem_write  = 1'b0;
     flag_write = 1'b0;
-    datout = 8'h00;
-    sflags = 4'h0;
+    datout     = 8'h00;
+    sflags     = 4'h0;
     jmp_target = {opt1, opt2};
-    jmp_en = 1'b0;
-    result = 9'h000;
+    jmp_en     = 1'b0;
+    result     = 9'h000;
 
     if (state == `EXECUTE) begin
         case (opcode)
@@ -131,10 +131,12 @@ always @(*) begin
             `OP_JNZ: begin
                 jmp_en = !curr_sflags[0];
             end
+
+            default: ;
         endcase
 
         if (flag_write) begin
-            sflags[0] = datout == 8'h00;
+            sflags[0] = (datout == 8'h00);
             sflags[1] = datout[7];
         end
     end

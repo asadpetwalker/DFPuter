@@ -1,0 +1,177 @@
+`default_nettype none
+
+module SpiController (
+    input  wire       clk,
+    input  wire       rst_n,
+
+    input  wire       spi_cs_n,
+    input  wire       spi_sck,
+    input  wire       spi_mosi,
+    output wire       spi_miso,
+    output wire       spi_active,
+
+    input  wire [7:0] ram_dout,
+    output reg        ram_read_req,
+    output reg        ram_write_req,
+    output reg  [7:0] ram_addr,
+    output reg  [7:0] ram_din,
+
+    output reg        exec_req,
+    output reg  [7:0] exec_addr,
+    output reg        halt_req
+);
+
+`include "defines.vh"
+
+localparam [2:0]
+    SPI_ST_CMD     = 3'd0,
+    SPI_ST_ADDR    = 3'd1,
+    SPI_ST_DATA_WR = 3'd2,
+    SPI_ST_DATA_RD = 3'd3,
+    SPI_ST_EXEC_A  = 3'd4,
+    SPI_ST_DONE    = 3'd5;
+
+reg [2:0] sck_sync;
+reg [1:0] cs_sync;
+reg [1:0] mosi_sync;
+
+wire cs_n     = cs_sync[1];
+wire sck_rise = (sck_sync[2:1] == 2'b01);
+wire sck_fall = (sck_sync[2:1] == 2'b10);
+wire mosi_bit = mosi_sync[1];
+
+reg [2:0] spi_state;
+reg [2:0] bit_cnt;
+reg [7:0] rx_shift;
+reg [7:0] tx_shift;
+reg       is_write;
+reg       ram_read_wait;
+
+wire [7:0] rx_byte = {rx_shift[6:0], mosi_bit};
+
+assign spi_active = !cs_n;
+assign spi_miso   = tx_shift[7];
+
+always @(posedge clk) begin
+    if (!rst_n) begin
+        sck_sync  <= 3'b000;
+        cs_sync   <= 2'b11;
+        mosi_sync <= 2'b00;
+    end else begin
+        sck_sync  <= {sck_sync[1:0], spi_sck};
+        cs_sync   <= {cs_sync[0], spi_cs_n};
+        mosi_sync <= {mosi_sync[0], spi_mosi};
+    end
+end
+
+always @(posedge clk) begin
+    if (!rst_n) begin
+        spi_state     <= SPI_ST_CMD;
+        bit_cnt       <= 3'd0;
+        rx_shift      <= 8'h00;
+        tx_shift      <= 8'h00;
+        is_write      <= 1'b0;
+        ram_read_req  <= 1'b0;
+        ram_read_wait <= 1'b0;
+        ram_write_req <= 1'b0;
+        ram_addr      <= 8'h00;
+        ram_din       <= 8'h00;
+        exec_req      <= 1'b0;
+        exec_addr     <= 8'h00;
+        halt_req      <= 1'b0;
+    end else begin
+        // One-cycle pulses self-clear after SRAM/CPU sees them
+        exec_req      <= 1'b0;
+        halt_req      <= 1'b0;
+        ram_read_req  <= 1'b0;
+        ram_read_wait <= ram_read_req;
+
+        if (ram_read_wait) begin
+            tx_shift <= ram_dout;
+        end
+
+        if (ram_write_req) begin
+            ram_write_req <= 1'b0;
+            ram_addr      <= ram_addr + 8'd1;
+        end
+
+        if (cs_n) begin
+            spi_state <= SPI_ST_CMD;
+            bit_cnt   <= 3'd0;
+            rx_shift  <= 8'h00;
+            tx_shift  <= 8'h00;
+            is_write  <= 1'b0;
+        end else begin
+            if (sck_fall && (bit_cnt != 3'd0)) begin
+                tx_shift <= {tx_shift[6:0], 1'b0};
+            end
+
+            if (sck_rise) begin
+                rx_shift <= rx_byte;
+                bit_cnt  <= bit_cnt + 3'd1;
+
+                if (bit_cnt == 3'd7) begin
+                    case (spi_state)
+                        SPI_ST_CMD: begin
+                            case (rx_byte)
+                                `SPI_WRITE: begin
+                                    is_write  <= 1'b1;
+                                    spi_state <= SPI_ST_ADDR;
+                                end
+                                `SPI_READ: begin
+                                    is_write  <= 1'b0;
+                                    spi_state <= SPI_ST_ADDR;
+                                end
+                                `SPI_EXEC: begin
+                                    exec_addr <= 8'h00;
+                                    exec_req  <= 1'b1;
+                                    spi_state <= SPI_ST_DONE;
+                                end
+                                `SPI_EXEC_ADDR: begin
+                                    spi_state <= SPI_ST_EXEC_A;
+                                end
+                                `SPI_HALT: begin
+                                    halt_req  <= 1'b1;
+                                    spi_state <= SPI_ST_DONE;
+                                end
+                                default: begin
+                                    spi_state <= SPI_ST_DONE;
+                                end
+                            endcase
+                        end
+
+                        SPI_ST_ADDR: begin
+                            ram_addr <= rx_byte;
+                            if (is_write) begin
+                                spi_state <= SPI_ST_DATA_WR;
+                            end else begin
+                                ram_read_req <= 1'b1;
+                                spi_state    <= SPI_ST_DATA_RD;
+                            end
+                        end
+
+                        SPI_ST_DATA_WR: begin
+                            ram_din       <= rx_byte;
+                            ram_write_req <= 1'b1;
+                        end
+
+                        SPI_ST_DATA_RD: begin
+                            ram_addr     <= ram_addr + 8'd1;
+                            ram_read_req <= 1'b1;
+                        end
+
+                        SPI_ST_EXEC_A: begin
+                            exec_addr <= rx_byte;
+                            exec_req  <= 1'b1;
+                            spi_state <= SPI_ST_DONE;
+                        end
+
+                        default: ;
+                    endcase
+                end
+            end
+        end
+    end
+end
+
+endmodule

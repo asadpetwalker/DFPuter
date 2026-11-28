@@ -65,9 +65,9 @@ reg [7:0] next_ram_din;
 
 integer i;
 
-assign uo_out = gpio_out;
+assign uo_out  = gpio_out;
 assign uio_out = gpio_uio_out;
-assign uio_oe = gpio_uio_oe;
+assign uio_oe  = gpio_uio_oe;
 
 gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst (
     .CLK  (clk),
@@ -107,22 +107,22 @@ always @(*) begin
         case (state)
             `EXECUTE: begin
                 if (op == `OP_LD) begin
-                    next_ram_cen = 1'b0;
+                    next_ram_cen  = 1'b0;
                     next_ram_addr = regfile[opt1[2:0]];
                 end else if (mem_wdata) begin
-                    next_ram_cen = 1'b0;
+                    next_ram_cen  = 1'b0;
                     next_ram_gwen = 1'b0;
-                    next_ram_wen = 8'h00;
+                    next_ram_wen  = 8'h00;
                     next_ram_addr = regfile[opt2[2:0]];
-                    next_ram_din = cu_datout;
+                    next_ram_din  = cu_datout;
                 end else if (op == `OP_EXT) begin
                     case (opt1)
                         `EXT_PUSH: begin
-                            next_ram_cen = 1'b0;
+                            next_ram_cen  = 1'b0;
                             next_ram_gwen = 1'b0;
-                            next_ram_wen = 8'h00;
+                            next_ram_wen  = 8'h00;
                             next_ram_addr = sp;
-                            next_ram_din = regfile[regdest[2:0]];
+                            next_ram_din  = regfile[regdest[2:0]];
                         end
 
                         `EXT_POP: begin
@@ -138,29 +138,31 @@ end
 
 always @(posedge clk) begin
     if (!rst_n) begin
-        ram_cen <= 1'b1;
+        ram_cen  <= 1'b1;
         ram_gwen <= 1'b1;
-        ram_wen <= 8'hFF;
+        ram_wen  <= 8'hFF;
         ram_addr <= 8'h00;
-        ram_din <= 8'h00;
+        ram_din  <= 8'h00;
     end else begin
-        ram_cen <= next_ram_cen;
+        ram_cen  <= next_ram_cen;
         ram_gwen <= next_ram_gwen;
-        ram_wen <= next_ram_wen;
+        ram_wen  <= next_ram_wen;
         ram_addr <= next_ram_addr;
-        ram_din <= next_ram_din;
+        ram_din  <= next_ram_din;
     end
 end
 
 always @(posedge clk) begin
     if (!rst_n) begin
         state <= `FETCH;
+
         pc <= 8'h00;
         sp <= 8'hFF;
         op <= 4'h0;
-        regdest <= 4'h0;
-        opt1 <= 4'h0;
-        opt2 <= 4'h0;
+
+        regdest     <= 4'h0;
+        opt1        <= 4'h0;
+        opt2        <= 4'h0;
         curr_sflags <= 4'h0;
         gpio_out <= 8'h00;
         gpio_uio_out <= 8'h00;
