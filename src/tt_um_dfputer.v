@@ -32,6 +32,7 @@ reg [7:0] regfile [0:7];
 reg [2:0] state;
 reg [7:0] pc;
 reg [7:0] sp;
+reg       ram_hold;
 
 reg [3:0] op;
 reg [3:0] regdest;
@@ -195,6 +196,7 @@ always @(posedge clk) begin
         state        <= `IDLE;
         pc           <= 8'h00;
         sp           <= 8'hFF;
+        ram_hold     <= 1'b0;
         op           <= 4'h0;
         regdest      <= 4'h0;
         opt1         <= 4'h0;
@@ -207,11 +209,13 @@ always @(posedge clk) begin
         for (i = 0; i < 8; i = i + 1)
             regfile[i] <= 8'h00;
     end else if (spi_halt_req) begin
-        state <= `IDLE;
+        state    <= `IDLE;
+        ram_hold <= 1'b0;
     end else if (spi_exec_req) begin
         state       <= `FETCH_HI;
         pc          <= spi_exec_addr;
         sp          <= 8'hFF;
+        ram_hold    <= 1'b0;
         op          <= 4'h0;
         regdest     <= 4'h0;
         opt1        <= 4'h0;
@@ -227,15 +231,25 @@ always @(posedge clk) begin
             end
 
             `FETCH_HI: begin
-                pc    <= pc + 8'd1;
-                state <= `FETCH_LO;
+                if (!ram_hold) begin
+                    ram_hold <= 1'b1;
+                end else begin
+                    ram_hold <= 1'b0;
+                    pc       <= pc + 8'd1;
+                    state    <= `FETCH_LO;
+                end
             end
 
             `FETCH_LO: begin
-                op      <= ram_dout[7:4];
-                regdest <= ram_dout[3:0];
-                pc      <= pc + 8'd1;
-                state   <= `FETCH_WAIT;
+                if (!ram_hold) begin
+                    ram_hold <= 1'b1;
+                end else begin
+                    ram_hold <= 1'b0;
+                    op       <= ram_dout[7:4];
+                    regdest  <= ram_dout[3:0];
+                    pc       <= pc + 8'd1;
+                    state    <= `FETCH_WAIT;
+                end
             end
 
             `FETCH_WAIT: begin
@@ -245,60 +259,66 @@ always @(posedge clk) begin
             end
 
             `EXECUTE: begin
-                state <= `FETCH_HI;
+                if (!ram_hold && ((op == `OP_LD) || mem_wdata ||
+                    (op == `OP_EXT && (opt1 == `EXT_PUSH || opt1 == `EXT_POP)))) begin
+                    ram_hold <= 1'b1;
+                end else begin
+                    ram_hold <= 1'b0;
+                    state    <= `FETCH_HI;
 
-                if (op == `OP_NST && opt1 == `OP_NST_KIL) begin
-                    state <= `KILL;
-                end
+                    if (op == `OP_NST && opt1 == `OP_NST_KIL) begin
+                        state <= `KILL;
+                    end
 
-                if (reg_wdata)
-                    regfile[regdest[2:0]] <= cu_datout;
+                    if (reg_wdata)
+                        regfile[regdest[2:0]] <= cu_datout;
 
-                if (flag_write)
-                    curr_sflags <= sflags;
+                    if (flag_write)
+                        curr_sflags <= sflags;
 
-                if (jmp_en)
-                    pc <= jmp_target;
+                    if (jmp_en)
+                        pc <= jmp_target;
 
-                if (op == `OP_LD)
-                    state <= `RETR_MRY;
+                    if (op == `OP_LD)
+                        state <= `RETR_MRY;
 
-                if (op == `OP_EXT) begin
-                    case (opt1)
-                        `EXT_KIL: begin
-                            state <= `KILL;
-                        end
+                    if (op == `OP_EXT) begin
+                        case (opt1)
+                            `EXT_KIL: begin
+                                state <= `KILL;
+                            end
 
-                        `EXT_PUSH: begin
-                            sp <= sp - 8'd1;
-                        end
+                            `EXT_PUSH: begin
+                                sp <= sp - 8'd1;
+                            end
 
-                        `EXT_POP: begin
-                            sp    <= sp + 8'd1;
-                            state <= `RETR_MRY;
-                        end
+                            `EXT_POP: begin
+                                sp    <= sp + 8'd1;
+                                state <= `RETR_MRY;
+                            end
 
-                        `EXT_GREAD: begin
-                            case (opt2)
-                                4'h0: regfile[regdest[2:0]] <= ui_in;
-                                4'h1: regfile[regdest[2:0]] <= uio_in;
-                                4'h2: regfile[regdest[2:0]] <= gpio_out;
-                                4'h3: regfile[regdest[2:0]] <= gpio_uio_oe;
-                                default: regfile[regdest[2:0]] <= 8'h00;
-                            endcase
-                        end
+                            `EXT_GREAD: begin
+                                case (opt2)
+                                    4'h0: regfile[regdest[2:0]] <= ui_in;
+                                    4'h1: regfile[regdest[2:0]] <= uio_in;
+                                    4'h2: regfile[regdest[2:0]] <= gpio_out;
+                                    4'h3: regfile[regdest[2:0]] <= gpio_uio_oe;
+                                    default: regfile[regdest[2:0]] <= 8'h00;
+                                endcase
+                            end
 
-                        `EXT_GWRITE: begin
-                            case (opt2)
-                                4'h1: gpio_uio_out <= regfile[regdest[2:0]];
-                                4'h2: gpio_out     <= regfile[regdest[2:0]];
-                                4'h3: gpio_uio_oe  <= regfile[regdest[2:0]];
-                                default: ;
-                            endcase
-                        end
+                            `EXT_GWRITE: begin
+                                case (opt2)
+                                    4'h1: gpio_uio_out <= regfile[regdest[2:0]];
+                                    4'h2: gpio_out     <= regfile[regdest[2:0]];
+                                    4'h3: gpio_uio_oe  <= regfile[regdest[2:0]];
+                                    default: ;
+                                endcase
+                            end
 
-                        default: ;
-                    endcase
+                            default: ;
+                        endcase
+                    end
                 end
             end
 
