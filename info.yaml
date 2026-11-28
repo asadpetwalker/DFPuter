@@ -15,6 +15,7 @@ project:
   source_files:
     - "tt_um_dfputer.v"
     - "dfcu.v"
+    - "spitrans.v"
     - "defines.vh"
 
 pinout:

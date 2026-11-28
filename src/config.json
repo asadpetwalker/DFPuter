@@ -3,6 +3,7 @@
   "VERILOG_FILES": [
     "dir::src/defines.vh",
     "dir::src/dfcu.v",
+    "dir::src/spitrans.v",
     "dir::src/tt_um_dfputer.v"
   ],
   "PDN_EXTEND_TO": "boundary",
