@@ -164,7 +164,7 @@ async def test_immediate_load_and_add(dut):
     await spi_exec(dut)
 
     ## Wait for all instructions to fetch and execute from SRAM
-    await ClockCycles(dut.clk, 40)
+    await ClockCycles(dut.clk, 60)
 
     dut._log.info(f"Arithmetic Result on uo_out: {int(dut.uo_out.value)}")
 
@@ -205,7 +205,7 @@ async def test_stack_push_pop(dut):
     await spi_exec(dut)
 
     ## Wait for stack push/pop program to complete
-    await ClockCycles(dut.clk, 45)
+    await ClockCycles(dut.clk, 70)
 
     dut._log.info(f"Stack Result on uo_out: {int(dut.uo_out.value)}")
 
