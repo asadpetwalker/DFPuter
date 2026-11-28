@@ -1,5 +1,3 @@
-# Custom PDN configuration for Tiny Tapeout GF180MCU with gf180mcu_ocd_ip_sram__sram256x8m8wm1
-
 source $::env(SCRIPTS_DIR)/openroad/common/set_global_connections.tcl
 set_global_connections
 
@@ -43,8 +41,7 @@ if { $::env(FP_PDN_ENABLE_RAILS) == 1 } {
         -grid stdcell_grid \
         -layer $::env(FP_PDN_RAIL_LAYER) \
         -width $::env(FP_PDN_RAIL_WIDTH) \
-        -followpins \
-        -starts_with POWER
+        -followpins
 
     add_pdn_connect \
         -grid stdcell_grid \
@@ -53,6 +50,7 @@ if { $::env(FP_PDN_ENABLE_RAILS) == 1 } {
 
 define_pdn_grid \
     -macro \
+    -default \
     -name macro_grid \
     -starts_with POWER \
     -voltage_domain CORE \
