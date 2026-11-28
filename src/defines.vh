@@ -34,9 +34,20 @@
 `define EXT_GWRITE 4'h4
 
 // STATES
-`define FETCH      2'd0
-`define EXECUTE    2'd1
-`define RETR_MRY   2'd2
-`define KILL       2'd3
+`define IDLE       3'd0
+`define FETCH_HI   3'd1
+`define FETCH_LO   3'd2
+`define FETCH_WAIT 3'd3
+`define EXECUTE    3'd4
+`define RETR_MRY   3'd5
+`define KILL       3'd6
+
+// SPI OPCODES
+`define SPI_NOP       8'h00
+`define SPI_WRITE     8'h01
+`define SPI_READ      8'h02
+`define SPI_EXEC      8'h03
+`define SPI_EXEC_ADDR 8'h04
+`define SPI_HALT      8'h05
 
 `endif
