@@ -46,7 +46,8 @@ reg [2:0] bit_cnt;
 reg [7:0] rx_shift;
 reg [7:0] tx_shift;
 reg       is_write;
-reg       ram_read_wait;
+reg       ram_write_hold;
+reg [1:0] ram_read_phase;
 
 wire [7:0] rx_byte = {rx_shift[6:0], mosi_bit};
 
@@ -67,47 +68,70 @@ end
 
 always @(posedge clk) begin
     if (!rst_n) begin
-        spi_state     <= SPI_ST_CMD;
-        bit_cnt       <= 3'd0;
-        rx_shift      <= 8'h00;
-        tx_shift      <= 8'h00;
-        is_write      <= 1'b0;
-        ram_read_req  <= 1'b0;
-        ram_read_wait <= 1'b0;
-        ram_write_req <= 1'b0;
-        ram_addr      <= 8'h00;
-        ram_din       <= 8'h00;
-        exec_req      <= 1'b0;
-        exec_addr     <= 8'h00;
-        halt_req      <= 1'b0;
+        spi_state      <= SPI_ST_CMD;
+        bit_cnt        <= 3'd0;
+        rx_shift       <= 8'h00;
+        tx_shift       <= 8'h00;
+        is_write       <= 1'b0;
+        ram_read_req   <= 1'b0;
+        ram_read_phase <= 2'd0;
+        ram_write_req  <= 1'b0;
+        ram_write_hold <= 1'b0;
+        ram_addr       <= 8'h00;
+        ram_din        <= 8'h00;
+        exec_req       <= 1'b0;
+        exec_addr      <= 8'h00;
+        halt_req       <= 1'b0;
     end else begin
-        exec_req      <= 1'b0;
-        halt_req      <= 1'b0;
-        ram_read_req  <= 1'b0;
+        exec_req <= 1'b0;
+        halt_req <= 1'b0;
 
-        if (ram_read_wait) begin
-            tx_shift      <= ram_dout;
-            ram_read_wait <= 1'b0;
-        end
-
+        // Hold SRAM write signals for 2 clk cycles so CEN/GWEN/A/D remain
+        // stable past the SRAM model's internal clk_dly before advancing.
         if (ram_write_req) begin
-            ram_write_req <= 1'b0;
-            ram_addr      <= ram_addr + 8'd1;
+            if (ram_write_hold) begin
+                ram_write_hold <= 1'b0;
+            end else begin
+                ram_write_req <= 1'b0;
+                ram_addr      <= ram_addr + 8'd1;
+            end
         end
+
+        // 3-cycle SRAM read pipeline:
+        //   phase 1: hold ram_read_req=1 across the sampling posedge
+        //   phase 2: deassert ram_read_req=0 (ram_dout updates after phase 1 edge)
+        //   phase 3: latch valid ram_dout into tx_shift
+        case (ram_read_phase)
+            2'd1: begin
+                ram_read_phase <= 2'd2;
+            end
+            2'd2: begin
+                ram_read_req   <= 1'b0;
+                ram_read_phase <= 2'd3;
+            end
+            2'd3: begin
+                tx_shift       <= ram_dout;
+                ram_read_phase <= 2'd0;
+            end
+            default: ;
+        endcase
 
         if (spi_state == SPI_ST_RD_INIT) begin
-            ram_read_req  <= 1'b1;
-            ram_read_wait <= 1'b1;
-            spi_state     <= SPI_ST_DATA_RD;
+            ram_read_req   <= 1'b1;
+            ram_read_phase <= 2'd1;
+            spi_state      <= SPI_ST_DATA_RD;
         end
 
         if (cs_n) begin
-            spi_state     <= SPI_ST_CMD;
-            bit_cnt       <= 3'd0;
-            rx_shift      <= 8'h00;
-            tx_shift      <= 8'h00;
-            is_write      <= 1'b0;
-            ram_read_wait <= 1'b0;
+            spi_state      <= SPI_ST_CMD;
+            bit_cnt        <= 3'd0;
+            rx_shift       <= 8'h00;
+            tx_shift       <= 8'h00;
+            is_write       <= 1'b0;
+            ram_read_req   <= 1'b0;
+            ram_read_phase <= 2'd0;
+            ram_write_req  <= 1'b0;
+            ram_write_hold <= 1'b0;
         end else begin
             if (sck_fall && (bit_cnt != 3'd0)) begin
                 tx_shift <= {tx_shift[6:0], 1'b0};
@@ -157,14 +181,15 @@ always @(posedge clk) begin
                         end
 
                         SPI_ST_DATA_WR: begin
-                            ram_din       <= rx_byte;
-                            ram_write_req <= 1'b1;
+                            ram_din        <= rx_byte;
+                            ram_write_req  <= 1'b1;
+                            ram_write_hold <= 1'b1;
                         end
 
                         SPI_ST_DATA_RD: begin
-                            ram_addr      <= ram_addr + 8'd1;
-                            ram_read_req  <= 1'b1;
-                            ram_read_wait <= 1'b1;
+                            ram_addr       <= ram_addr + 8'd1;
+                            ram_read_req   <= 1'b1;
+                            ram_read_phase <= 2'd1;
                         end
 
                         SPI_ST_EXEC_A: begin
