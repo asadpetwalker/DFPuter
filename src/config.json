@@ -13,12 +13,6 @@
   "PDN_CORE_VERTICAL_LAYER": "Metal4",
   "PDN_CORE_HORIZONTAL_LAYER": "Metal3",
   "RT_MAX_LAYER": "Metal4",
-  "PDN_VOFFSET": 16.02,
-  "PDN_MULTILAYER": false,
-  "PDN_CFG": "dir::pdn_cfg.tcl",
-  "FP_PDN_VPITCH": 150.0,
-  "FP_PDN_VWIDTH": 1.6,
-  "FP_PDN_VSPACING": 1.4,
   "MACROS": {
     "gf180mcu_ocd_ip_sram__sram256x8m8wm1": {
       "gds": [
