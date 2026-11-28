@@ -27,9 +27,10 @@ localparam [2:0]
     SPI_ST_CMD     = 3'd0,
     SPI_ST_ADDR    = 3'd1,
     SPI_ST_DATA_WR = 3'd2,
-    SPI_ST_DATA_RD = 3'd3,
-    SPI_ST_EXEC_A  = 3'd4,
-    SPI_ST_DONE    = 3'd5;
+    SPI_ST_RD_INIT = 3'd3,
+    SPI_ST_DATA_RD = 3'd4,
+    SPI_ST_EXEC_A  = 3'd5,
+    SPI_ST_DONE    = 3'd6;
 
 reg [2:0] sck_sync;
 reg [1:0] cs_sync;
@@ -94,6 +95,13 @@ always @(posedge clk) begin
             ram_addr      <= ram_addr + 8'd1;
         end
 
+        // Handle state execution for SPI_ST_RD_INIT (1-cycle read setup)
+        if (spi_state == SPI_ST_RD_INIT) begin
+            ram_read_req  <= 1'b1;
+            ram_read_wait <= 1'b1;
+            spi_state     <= SPI_ST_DATA_RD;
+        end
+
         if (cs_n) begin
             spi_state     <= SPI_ST_CMD;
             bit_cnt       <= 3'd0;
@@ -145,9 +153,7 @@ always @(posedge clk) begin
                             if (is_write) begin
                                 spi_state <= SPI_ST_DATA_WR;
                             end else begin
-                                ram_read_req  <= 1'b1;
-                                ram_read_wait <= 1'b1;
-                                spi_state     <= SPI_ST_DATA_RD;
+                                spi_state <= SPI_ST_RD_INIT;
                             end
                         end
 
