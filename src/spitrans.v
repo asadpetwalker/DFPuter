@@ -83,10 +83,10 @@ always @(posedge clk) begin
         exec_req      <= 1'b0;
         halt_req      <= 1'b0;
         ram_read_req  <= 1'b0;
-        ram_read_wait <= ram_read_req;
 
         if (ram_read_wait) begin
-            tx_shift <= ram_dout;
+            tx_shift      <= ram_dout;
+            ram_read_wait <= 1'b0;
         end
 
         if (ram_write_req) begin
@@ -95,11 +95,12 @@ always @(posedge clk) begin
         end
 
         if (cs_n) begin
-            spi_state <= SPI_ST_CMD;
-            bit_cnt   <= 3'd0;
-            rx_shift  <= 8'h00;
-            tx_shift  <= 8'h00;
-            is_write  <= 1'b0;
+            spi_state     <= SPI_ST_CMD;
+            bit_cnt       <= 3'd0;
+            rx_shift      <= 8'h00;
+            tx_shift      <= 8'h00;
+            is_write      <= 1'b0;
+            ram_read_wait <= 1'b0;
         end else begin
             if (sck_fall && (bit_cnt != 3'd0)) begin
                 tx_shift <= {tx_shift[6:0], 1'b0};
@@ -144,8 +145,9 @@ always @(posedge clk) begin
                             if (is_write) begin
                                 spi_state <= SPI_ST_DATA_WR;
                             end else begin
-                                ram_read_req <= 1'b1;
-                                spi_state    <= SPI_ST_DATA_RD;
+                                ram_read_req  <= 1'b1;
+                                ram_read_wait <= 1'b1;
+                                spi_state     <= SPI_ST_DATA_RD;
                             end
                         end
 
@@ -155,8 +157,9 @@ always @(posedge clk) begin
                         end
 
                         SPI_ST_DATA_RD: begin
-                            ram_addr     <= ram_addr + 8'd1;
-                            ram_read_req <= 1'b1;
+                            ram_addr      <= ram_addr + 8'd1;
+                            ram_read_req  <= 1'b1;
+                            ram_read_wait <= 1'b1;
                         end
 
                         SPI_ST_EXEC_A: begin
