@@ -95,7 +95,6 @@ always @(posedge clk) begin
             ram_addr      <= ram_addr + 8'd1;
         end
 
-        // Handle state execution for SPI_ST_RD_INIT (1-cycle read setup)
         if (spi_state == SPI_ST_RD_INIT) begin
             ram_read_req  <= 1'b1;
             ram_read_wait <= 1'b1;

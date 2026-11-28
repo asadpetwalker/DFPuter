@@ -1,4 +1,5 @@
 {
+  "FP_SIZING": "absolute",
   "CLOCK_PORT": "clk",
   "CLOCK_PERIOD": 50.0,
   "PL_TARGET_DENSITY_PCT": 40,
