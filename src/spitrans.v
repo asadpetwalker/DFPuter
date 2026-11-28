@@ -80,7 +80,6 @@ always @(posedge clk) begin
         exec_addr     <= 8'h00;
         halt_req      <= 1'b0;
     end else begin
-        // One-cycle pulses self-clear after SRAM/CPU sees them
         exec_req      <= 1'b0;
         halt_req      <= 1'b0;
         ram_read_req  <= 1'b0;

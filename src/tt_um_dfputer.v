@@ -29,7 +29,7 @@ wire [3:0] sflags;
 
 reg [7:0] regfile [0:7];
 
-reg [1:0] state;
+reg [2:0] state;
 reg [7:0] pc;
 reg [7:0] sp;
 
@@ -50,22 +50,31 @@ reg [7:0] gpio_out;
 reg [7:0] gpio_uio_out;
 reg [7:0] gpio_uio_oe;
 
-reg ram_cen;
-reg ram_gwen;
-reg [7:0] ram_wen;
-reg [7:0] ram_addr;
-reg [7:0] ram_din;
+reg        ram_cen;
+reg        ram_gwen;
+reg  [7:0] ram_wen;
+reg  [7:0] ram_addr;
+reg  [7:0] ram_din;
 wire [7:0] ram_dout;
 
-reg next_ram_cen;
-reg next_ram_gwen;
-reg [7:0] next_ram_wen;
-reg [7:0] next_ram_addr;
-reg [7:0] next_ram_din;
+wire       spi_miso;
+wire       spi_active;
+wire       spi_ram_read_req;
+wire       spi_ram_write_req;
+wire [7:0] spi_ram_addr;
+wire [7:0] spi_ram_din;
+wire       spi_exec_req;
+wire [7:0] spi_exec_addr;
+wire       spi_halt_req;
 
 integer i;
 
-assign uo_out  = gpio_out;
+// SPI pins
+// CS = ui_in[0]
+// SCK = ui_in[1]
+// MOSI = ui_in[2]
+// MISO = uo_out[0]
+assign uo_out  = spi_active ? {gpio_out[7:1], spi_miso} : gpio_out;
 assign uio_out = gpio_uio_out;
 assign uio_oe  = gpio_uio_oe;
 
@@ -79,110 +88,164 @@ gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst (
     .Q    (ram_dout)
 );
 
+SpiController spi_ctrl (
+    .clk           (clk),
+    .rst_n         (rst_n),
+    .spi_cs_n      (ui_in[0]),
+    .spi_sck       (ui_in[1]),
+    .spi_mosi      (ui_in[2]),
+    .spi_miso      (spi_miso),
+    .spi_active    (spi_active),
+    .ram_dout      (ram_dout),
+    .ram_read_req  (spi_ram_read_req),
+    .ram_write_req (spi_ram_write_req),
+    .ram_addr      (spi_ram_addr),
+    .ram_din       (spi_ram_din),
+    .exec_req      (spi_exec_req),
+    .exec_addr     (spi_exec_addr),
+    .halt_req      (spi_halt_req)
+);
+
 ControlUnit exec (
-    .opcode(op),
-    .opt1(opt1),
-    .opt2(opt2),
-    .reg_val1(regfile[opt1[2:0]]),
-    .reg_val2(regfile[opt2[2:0]]),
-    .curr_sflags(curr_sflags),
-    .state(state),
-    .sflags(sflags),
-    .mem_write(mem_wdata),
-    .reg_write(reg_wdata),
-    .flag_write(flag_write),
-    .datout(cu_datout),
-    .jmp_target(jmp_target),
-    .jmp_en(jmp_en)
+    .opcode      (op),
+    .opt1        (opt1),
+    .opt2        (opt2),
+    .reg_val1    (regfile[opt1[2:0]]),
+    .reg_val2    (regfile[opt2[2:0]]),
+    .curr_sflags (curr_sflags),
+    .state       (state),
+    .sflags      (sflags),
+    .mem_write   (mem_wdata),
+    .reg_write   (reg_wdata),
+    .flag_write  (flag_write),
+    .datout      (cu_datout),
+    .jmp_target  (jmp_target),
+    .jmp_en      (jmp_en)
 );
 
 always @(*) begin
-    next_ram_cen = 1'b1;
-    next_ram_gwen = 1'b1;
-    next_ram_wen = 8'hFF;
-    next_ram_addr = 8'h00;
-    next_ram_din = 8'h00;
+    ram_cen  = 1'b1;
+    ram_gwen = 1'b1;
+    ram_wen  = 8'hFF;
+    ram_addr = 8'h00;
+    ram_din  = 8'h00;
 
     if (rst_n) begin
-        case (state)
-            `EXECUTE: begin
-                if (op == `OP_LD) begin
-                    next_ram_cen  = 1'b0;
-                    next_ram_addr = regfile[opt1[2:0]];
-                end else if (mem_wdata) begin
-                    next_ram_cen  = 1'b0;
-                    next_ram_gwen = 1'b0;
-                    next_ram_wen  = 8'h00;
-                    next_ram_addr = regfile[opt2[2:0]];
-                    next_ram_din  = cu_datout;
-                end else if (op == `OP_EXT) begin
-                    case (opt1)
-                        `EXT_PUSH: begin
-                            next_ram_cen  = 1'b0;
-                            next_ram_gwen = 1'b0;
-                            next_ram_wen  = 8'h00;
-                            next_ram_addr = sp;
-                            next_ram_din  = regfile[regdest[2:0]];
-                        end
-
-                        `EXT_POP: begin
-                            next_ram_cen = 1'b0;
-                            next_ram_addr = sp + 8'd1;
-                        end
-                    endcase
-                end
+        if (spi_active) begin
+            if (spi_ram_write_req) begin
+                ram_cen  = 1'b0;
+                ram_gwen = 1'b0;
+                ram_wen  = 8'h00;
+                ram_addr = spi_ram_addr;
+                ram_din  = spi_ram_din;
+            end else if (spi_ram_read_req) begin
+                ram_cen  = 1'b0;
+                ram_gwen = 1'b1;
+                ram_addr = spi_ram_addr;
             end
-        endcase
+        end else begin
+            case (state)
+                `FETCH_HI,
+                `FETCH_LO: begin
+                    ram_cen  = 1'b0;
+                    ram_gwen = 1'b1;
+                    ram_addr = pc;
+                end
+
+                `EXECUTE: begin
+                    if (op == `OP_LD) begin
+                        ram_cen  = 1'b0;
+                        ram_gwen = 1'b1;
+                        ram_addr = regfile[opt1[2:0]];
+                    end else if (mem_wdata) begin
+                        ram_cen  = 1'b0;
+                        ram_gwen = 1'b0;
+                        ram_wen  = 8'h00;
+                        ram_addr = regfile[opt2[2:0]];
+                        ram_din  = cu_datout;
+                    end else if (op == `OP_EXT) begin
+                        case (opt1)
+                            `EXT_PUSH: begin
+                                ram_cen  = 1'b0;
+                                ram_gwen = 1'b0;
+                                ram_wen  = 8'h00;
+                                ram_addr = sp;
+                                ram_din  = regfile[regdest[2:0]];
+                            end
+
+                            `EXT_POP: begin
+                                ram_cen  = 1'b0;
+                                ram_gwen = 1'b1;
+                                ram_addr = sp + 8'd1;
+                            end
+
+                            default: ;
+                        endcase
+                    end
+                end
+
+                default: ;
+            endcase
+        end
     end
 end
 
 always @(posedge clk) begin
     if (!rst_n) begin
-        ram_cen  <= 1'b1;
-        ram_gwen <= 1'b1;
-        ram_wen  <= 8'hFF;
-        ram_addr <= 8'h00;
-        ram_din  <= 8'h00;
-    end else begin
-        ram_cen  <= next_ram_cen;
-        ram_gwen <= next_ram_gwen;
-        ram_wen  <= next_ram_wen;
-        ram_addr <= next_ram_addr;
-        ram_din  <= next_ram_din;
-    end
-end
+        state        <= `IDLE;
+        pc           <= 8'h00;
+        sp           <= 8'hFF;
+        op           <= 4'h0;
+        regdest      <= 4'h0;
+        opt1         <= 4'h0;
+        opt2         <= 4'h0;
+        curr_sflags  <= 4'h0;
+        gpio_out     <= 8'h00;
+        gpio_uio_out <= 8'h00;
+        gpio_uio_oe  <= 8'h00;
 
-always @(posedge clk) begin
-    if (!rst_n) begin
-        state <= `FETCH;
-
-        pc <= 8'h00;
-        sp <= 8'hFF;
-        op <= 4'h0;
-
+        for (i = 0; i < 8; i = i + 1)
+            regfile[i] <= 8'h00;
+    end else if (spi_halt_req) begin
+        state <= `IDLE;
+    end else if (spi_exec_req) begin
+        state       <= `FETCH_HI;
+        pc          <= spi_exec_addr;
+        sp          <= 8'hFF;
+        op          <= 4'h0;
         regdest     <= 4'h0;
         opt1        <= 4'h0;
         opt2        <= 4'h0;
         curr_sflags <= 4'h0;
-        gpio_out <= 8'h00;
-        gpio_uio_out <= 8'h00;
-        gpio_uio_oe <= 8'h00;
 
         for (i = 0; i < 8; i = i + 1)
             regfile[i] <= 8'h00;
-    end else begin
+    end else if (!spi_active) begin
         case (state)
-            `FETCH: begin
-                op      <= ui_in[7:4];
-                regdest <= ui_in[3:0];
-                opt1    <= uio_in[7:4];
-                opt2    <= uio_in[3:0];
+            `IDLE: begin
+                state <= `IDLE;
+            end
+
+            `FETCH_HI: begin
+                pc    <= pc + 8'd1;
+                state <= `FETCH_LO;
+            end
+
+            `FETCH_LO: begin
+                op      <= ram_dout[7:4];
+                regdest <= ram_dout[3:0];
                 pc      <= pc + 8'd1;
-                state   <= `EXECUTE;
+                state   <= `FETCH_WAIT;
+            end
+
+            `FETCH_WAIT: begin
+                opt1  <= ram_dout[7:4];
+                opt2  <= ram_dout[3:0];
+                state <= `EXECUTE;
             end
 
             `EXECUTE: begin
-                state <= `FETCH;
+                state <= `FETCH_HI;
 
                 if (op == `OP_NST && opt1 == `OP_NST_KIL) begin
                     state <= `KILL;
@@ -211,7 +274,7 @@ always @(posedge clk) begin
                         end
 
                         `EXT_POP: begin
-                            sp <= sp + 8'd1;
+                            sp    <= sp + 8'd1;
                             state <= `RETR_MRY;
                         end
 
@@ -228,17 +291,20 @@ always @(posedge clk) begin
                         `EXT_GWRITE: begin
                             case (opt2)
                                 4'h1: gpio_uio_out <= regfile[regdest[2:0]];
-                                4'h2: gpio_out <= regfile[regdest[2:0]];
-                                4'h3: gpio_uio_oe <= regfile[regdest[2:0]];
+                                4'h2: gpio_out     <= regfile[regdest[2:0]];
+                                4'h3: gpio_uio_oe  <= regfile[regdest[2:0]];
+                                default: ;
                             endcase
                         end
+
+                        default: ;
                     endcase
                 end
             end
 
             `RETR_MRY: begin
                 regfile[regdest[2:0]] <= ram_dout;
-                state <= `FETCH;
+                state <= `FETCH_HI;
             end
 
             `KILL: begin
@@ -246,7 +312,7 @@ always @(posedge clk) begin
             end
 
             default: begin
-                state <= `FETCH;
+                state <= `IDLE;
             end
         endcase
     end
