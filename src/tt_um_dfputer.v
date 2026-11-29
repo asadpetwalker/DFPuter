@@ -81,6 +81,18 @@ assign uo_out  = spi_active ? {gpio_out[7:1], spi_miso} : gpio_out;
 assign uio_out = gpio_uio_out;
 assign uio_oe  = gpio_uio_oe;
 
+`ifdef FPGA_BUILD
+reg [7:0] sram_array [0:255];
+
+always @(posedge clk) begin
+    if (!ram_cen && !ram_gwen) begin
+        sram_array[ram_addr] <= ram_din;
+    end
+end
+
+assign ram_dout = ram_cen ? 8'h00 : sram_array[ram_addr];
+
+`else
 gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst (
     .CLK  (clk),
     .CEN  (ram_cen),
@@ -90,6 +102,7 @@ gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst (
     .D    (ram_din),
     .Q    (ram_dout)
 );
+`endif
 
 SpiController spi_ctrl (
     .clk           (clk),
