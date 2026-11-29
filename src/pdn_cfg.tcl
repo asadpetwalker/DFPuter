@@ -34,8 +34,7 @@ add_pdn_stripe \
     -width $::env(FP_PDN_VWIDTH) \
     -pitch $::env(FP_PDN_VPITCH) \
     -offset $::env(FP_PDN_VOFFSET) \
-    -starts_with POWER \
-    -extend_to_boundary
+    -starts_with POWER
 
 if { $::env(FP_PDN_ENABLE_RAILS) == 1 } {
     add_pdn_stripe \
