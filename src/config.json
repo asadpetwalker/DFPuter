@@ -33,7 +33,7 @@
       "instances": {
         "sram_inst": {
           "location": [
-            30.0,
+            20.0,
             30.0
           ],
           "orientation": "N"
