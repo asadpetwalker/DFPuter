@@ -24,6 +24,8 @@ module tt_um_dfputer (
 
 `include "defines.vh"
 
+wire _unused = &{ena, 1'b0};
+
 reg [3:0] curr_sflags;
 wire [3:0] sflags;
 
@@ -35,7 +37,7 @@ reg [7:0] sp;
 reg       ram_hold;
 
 reg [3:0] op;
-reg [3:0] regdest;
+reg [2:0] regdest;
 reg [3:0] opt1;
 reg [3:0] opt2;
 
@@ -171,7 +173,7 @@ always @(*) begin
                                 ram_gwen = 1'b0;
                                 ram_wen  = 8'h00;
                                 ram_addr = sp;
-                                ram_din  = regfile[regdest[2:0]];
+                                ram_din  = regfile[regdest];
                             end
 
                             `EXT_POP: begin
@@ -198,7 +200,7 @@ always @(posedge clk) begin
         sp           <= 8'hFF;
         ram_hold     <= 1'b0;
         op           <= 4'h0;
-        regdest      <= 4'h0;
+        regdest      <= 3'h0;
         opt1         <= 4'h0;
         opt2         <= 4'h0;
         curr_sflags  <= 4'h0;
@@ -217,13 +219,10 @@ always @(posedge clk) begin
         sp          <= 8'hFF;
         ram_hold    <= 1'b0;
         op          <= 4'h0;
-        regdest     <= 4'h0;
+        regdest     <= 3'h0;
         opt1        <= 4'h0;
         opt2        <= 4'h0;
         curr_sflags <= 4'h0;
-
-        for (i = 0; i < 8; i = i + 1)
-            regfile[i] <= 8'h00;
     end else if (!spi_active) begin
         case (state)
             `IDLE: begin
@@ -246,7 +245,7 @@ always @(posedge clk) begin
                 end else begin
                     ram_hold <= 1'b0;
                     op       <= ram_dout[7:4];
-                    regdest  <= ram_dout[3:0];
+                    regdest  <= ram_dout[2:0];
                     pc       <= pc + 8'd1;
                     state    <= `FETCH_WAIT;
                 end
@@ -271,7 +270,7 @@ always @(posedge clk) begin
                     end
 
                     if (reg_wdata)
-                        regfile[regdest[2:0]] <= cu_datout;
+                        regfile[regdest] <= cu_datout;
 
                     if (flag_write)
                         curr_sflags <= sflags;
@@ -299,19 +298,19 @@ always @(posedge clk) begin
 
                             `EXT_GREAD: begin
                                 case (opt2)
-                                    4'h0: regfile[regdest[2:0]] <= ui_in;
-                                    4'h1: regfile[regdest[2:0]] <= uio_in;
-                                    4'h2: regfile[regdest[2:0]] <= gpio_out;
-                                    4'h3: regfile[regdest[2:0]] <= gpio_uio_oe;
-                                    default: regfile[regdest[2:0]] <= 8'h00;
+                                    4'h0: regfile[regdest] <= ui_in;
+                                    4'h1: regfile[regdest] <= uio_in;
+                                    4'h2: regfile[regdest] <= gpio_out;
+                                    4'h3: regfile[regdest] <= gpio_uio_oe;
+                                    default: regfile[regdest] <= 8'h00;
                                 endcase
                             end
 
                             `EXT_GWRITE: begin
                                 case (opt2)
-                                    4'h1: gpio_uio_out <= regfile[regdest[2:0]];
-                                    4'h2: gpio_out     <= regfile[regdest[2:0]];
-                                    4'h3: gpio_uio_oe  <= regfile[regdest[2:0]];
+                                    4'h1: gpio_uio_out <= regfile[regdest];
+                                    4'h2: gpio_out     <= regfile[regdest];
+                                    4'h3: gpio_uio_oe  <= regfile[regdest];
                                     default: ;
                                 endcase
                             end
@@ -323,7 +322,7 @@ always @(posedge clk) begin
             end
 
             `RETR_MRY: begin
-                regfile[regdest[2:0]] <= ram_dout;
+                regfile[regdest] <= ram_dout;
                 state <= `FETCH_HI;
             end
 
