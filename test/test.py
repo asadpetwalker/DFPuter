@@ -19,6 +19,12 @@ def set_spi(dut, cs_n, sck, mosi):
     dut.ui_in.value = ((mosi & 1) << 2) | ((sck & 1) << 1) | (cs_n & 1)
 
 
+async def wait_for_sram_ready(dut):
+    """Wait for the GF180 SRAM macro model's internal initialization delay to complete (~3.3s simulation time)."""
+    ## The SRAM macro prints its readiness message at ~3.33s. We wait for enough cycles to clear this.
+    await ClockCycles(dut.clk, 340000)
+
+
 async def reset_dut(dut):
     """Helper routine to apply and release reset."""
     dut.ena.value = 1
@@ -115,6 +121,9 @@ async def test_reset_state(dut):
     clock = Clock(dut.clk, 10, unit="us")
     cocotb.start_soon(clock.start())
 
+    ## Wait for SRAM model initialization
+    await wait_for_sram_ready(dut)
+
     ## Apply reset sequence
     await reset_dut(dut)
 
@@ -131,11 +140,11 @@ async def test_immediate_load_and_add(dut):
     clock = Clock(dut.clk, 10, unit="us")
     cocotb.start_soon(clock.start())
 
+    ## Wait for SRAM model initialization before starting tests
+    await wait_for_sram_ready(dut)
+
     ## Reset the device under test
     await reset_dut(dut)
-
-    ## Wait for the SRAM internal startup delay to pass so memory is operational
-    await ClockCycles(dut.clk, 330000)
 
     ## Program instructions:
     ## LDI R0, 0x0A
@@ -184,11 +193,11 @@ async def test_stack_push_pop(dut):
     clock = Clock(dut.clk, 10, unit="us")
     cocotb.start_soon(clock.start())
 
+    ## Wait for SRAM model initialization before starting tests
+    await wait_for_sram_ready(dut)
+
     ## Reset the device under test
     await reset_dut(dut)
-
-    ## Wait for the SRAM internal startup delay to pass so memory is operational
-    await ClockCycles(dut.clk, 330000)
 
     ## Program instructions:
     ## LDI R0, 0x42
