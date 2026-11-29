@@ -20,7 +20,11 @@ module ControlUnit (
 
 `include "defines.vh"
 
-reg [8:0] result;
+wire is_sub = (opcode == `OP_SUB) || (opcode == `OP_NST && opt1 == `OP_NST_CMP);
+wire [7:0] alu_b = is_sub ? ~reg_val2 : reg_val2;
+wire [8:0] alu_sum = {1'b0, reg_val1} + {1'b0, alu_b} + {8'b0, is_sub};
+
+wire _unused = &{curr_sflags[3:1], 1'b0};
 
 always @(*) begin
     reg_write  = 1'b0;
@@ -30,7 +34,6 @@ always @(*) begin
     sflags     = 4'h0;
     jmp_target = {opt1, opt2};
     jmp_en     = 1'b0;
-    result     = 9'h000;
 
     if (state == `EXECUTE) begin
         case (opcode)
@@ -42,8 +45,8 @@ always @(*) begin
                     end
 
                     `OP_NST_CMP: begin
-                        datout = reg_val1 - reg_val2;
-                        sflags[2] = reg_val1 >= reg_val2;
+                        datout = alu_sum[7:0];
+                        sflags[2] = alu_sum[8];
                         sflags[3] = (reg_val1[7] ^ reg_val2[7]) &
                                     (reg_val1[7] ^ datout[7]);
                         flag_write = 1'b1;
@@ -67,9 +70,8 @@ always @(*) begin
             end
 
             `OP_ADD: begin
-                result = {1'b0, reg_val1} + {1'b0, reg_val2};
-                datout = result[7:0];
-                sflags[2] = result[8];
+                datout = alu_sum[7:0];
+                sflags[2] = alu_sum[8];
                 sflags[3] = ~(reg_val1[7] ^ reg_val2[7]) &
                             (reg_val1[7] ^ datout[7]);
                 reg_write = 1'b1;
@@ -77,8 +79,8 @@ always @(*) begin
             end
 
             `OP_SUB: begin
-                datout = reg_val1 - reg_val2;
-                sflags[2] = reg_val1 >= reg_val2;
+                datout = alu_sum[7:0];
+                sflags[2] = alu_sum[8];
                 sflags[3] = (reg_val1[7] ^ reg_val2[7]) &
                             (reg_val1[7] ^ datout[7]);
                 reg_write = 1'b1;
@@ -86,8 +88,7 @@ always @(*) begin
             end
 
             `OP_XOR: begin
-                result = reg_val1 ^ reg_val2;
-                datout = result[7:0];
+                datout = reg_val1 ^ reg_val2;
                 reg_write = 1'b1;
                 flag_write = 1'b1;
             end
