@@ -81,7 +81,7 @@ assign uo_out  = spi_active ? {gpio_out[7:1], spi_miso} : gpio_out;
 assign uio_out = gpio_uio_out;
 assign uio_oe  = gpio_uio_oe;
 
-`ifdef FPGA_BUILD
+`ifdef SYNTH
 reg [7:0] sram_array [0:255];
 
 always @(posedge clk) begin
