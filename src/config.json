@@ -1,11 +1,33 @@
 {
-  "FP_SIZING": "absolute",
+  "DESIGN_NAME": "tt_um_dfputer",
+  "VERILOG_FILES": [
+    "dir::src/defines.vh",
+    "dir::src/dfcu.v",
+    "dir::src/spitrans.v",
+    "dir::src/tt_um_dfputer.v"
+  ],
+  "PDN_EXTEND_TO": "boundary",
+  "PDN_RAIL_LAYER": "Metal1",
+  "PDN_VERTICAL_LAYER": "Metal4",
+  "PDN_HORIZONTAL_LAYER": "Metal3",
+  "PDN_CORE_VERTICAL_LAYER": "Metal4",
+  "PDN_CORE_HORIZONTAL_LAYER": "Metal3",
+  "RT_MAX_LAYER": "Metal4",
   "CLOCK_PORT": "clk",
   "CLOCK_PERIOD": 50.0,
-  "PL_TARGET_DENSITY_PCT": 40,
+  "FP_SIZING": "absolute",
+  "DIE_AREA": [
+    0,
+    0,
+    400.0,
+    400.0
+  ],
+  "PL_TARGET_DENSITY_PCT": 20,
   "PL_ROUTABILITY_DRIVEN": true,
-  "FP_TAP_HORIZONTAL_HALO": 25.0,
-  "FP_TAP_VERTICAL_HALO": 15.0,
+  "FP_TAP_HORIZONTAL_HALO": 30.0,
+  "FP_TAP_VERTICAL_HALO": 30.0,
+  "PDN_VOFFSET": 16.02,
+  "IO_EXCLUDE_PIN_REGION": ["top:330-333"],
   "PDN_MULTILAYER": false,
   "PDN_CFG": "dir::pdn_cfg.tcl",
   "MACROS": {
@@ -33,8 +55,8 @@
       "instances": {
         "sram_inst": {
           "location": [
-            20.0,
-            20.0
+            30.0,
+            30.0
           ],
           "orientation": "N"
         }
