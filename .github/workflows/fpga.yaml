@@ -18,4 +18,4 @@ jobs:
       - name: FPGA bitstream for TT ASIC Sim (ICE40UP5K)
         uses: TinyTapeout/tt-gds-action/fpga/ice40up5k@ttgf26c
         with:
-          yosys_defines: "FPGA_BUILD"
+          YOSYS_DEFINES: "FPGA_BUILD"
