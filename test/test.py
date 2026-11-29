@@ -19,12 +19,6 @@ def set_spi(dut, cs_n, sck, mosi):
     dut.ui_in.value = ((mosi & 1) << 2) | ((sck & 1) << 1) | (cs_n & 1)
 
 
-async def wait_for_sram_ready(dut):
-    """Wait for the GF180 SRAM macro model's internal initialization delay to complete (~3.3s simulation time)."""
-    ## The SRAM macro prints its readiness message at ~3.33s. We wait for enough cycles to clear this.
-    await ClockCycles(dut.clk, 340000)
-
-
 async def reset_dut(dut):
     """Helper routine to apply and release reset."""
     dut.ena.value = 1
@@ -114,46 +108,28 @@ async def spi_exec(dut, start_addr=None):
 
 
 @cocotb.test()
-async def test_reset_state(dut):
-    """Test that the CPU initializes correctly upon reset release."""
-    dut._log.info("Running Test: Reset State Verification")
+async def test_cpu_suite(dut):
+    """Run all CPU verification tests in a single continuous session."""
+    dut._log.info("Running Test Suite: Reset, Arithmetic, and Stack Operations")
 
     clock = Clock(dut.clk, 10, unit="us")
     cocotb.start_soon(clock.start())
 
-    ## Wait for SRAM model initialization
-    await wait_for_sram_ready(dut)
+    ## Wait once for the GF180 SRAM macro model's internal initialization delay to complete
+    dut._log.info("Waiting for SRAM model initialization...")
+    await ClockCycles(dut.clk, 340000)
 
-    ## Apply reset sequence
+    ## 1. Test Reset State
+    dut._log.info("Running Test: Reset State Verification")
     await reset_dut(dut)
-
-    ## Verify output is zero after reset
     assert int(dut.uo_out.value) == 0, f"Expected uo_out to be 0 after reset, got {dut.uo_out.value}"
     dut._log.info("Reset state verified successfully.")
 
-
-@cocotb.test()
-async def test_immediate_load_and_add(dut):
-    """Test loading an immediate value into a register and performing an addition."""
+    ## 2. Test LDI and ADD Operation
     dut._log.info("Running Test: LDI and ADD Operation")
-
-    clock = Clock(dut.clk, 10, unit="us")
-    cocotb.start_soon(clock.start())
-
-    ## Wait for SRAM model initialization before starting tests
-    await wait_for_sram_ready(dut)
-
-    ## Reset the device under test
     await reset_dut(dut)
 
-    ## Program instructions:
-    ## LDI R0, 0x0A
-    ## LDI R1, 0x05
-    ## ADD R2, R0, R1
-    ## NOP
-    ## EXT_GWRITE R2 -> port 2 (uo_out)
-    ## EXT_KIL
-    program = [
+    program_add = [
         0x400A,
         0x4105,
         0x5201,
@@ -162,51 +138,26 @@ async def test_immediate_load_and_add(dut):
         0xF000,
     ]
 
-    ## Write 16-bit instructions to SRAM over SPI (two bytes per instruction)
-    await spi_write_program(dut, program, start_addr=0x00)
+    await spi_write_program(dut, program_add, start_addr=0x00)
 
-    ## Verify SRAM contents over MISO before executing
     expected_bytes = []
-    for instr in program:
+    for instr in program_add:
         expected_bytes.extend([(instr >> 8) & 0xFF, instr & 0xFF])
     readback = await spi_read_bytes(dut, 0x00, len(expected_bytes))
     assert readback == expected_bytes, f"SRAM readback mismatch: expected {expected_bytes}, got {readback}"
 
-    ## Pass execute opcode to run from address 0x00
     await spi_exec(dut)
-
-    ## Wait for all instructions to fetch and execute from SRAM
     await ClockCycles(dut.clk, 300)
 
     dut._log.info(f"Arithmetic Result on uo_out: {int(dut.uo_out.value)}")
-
-    ## Expecting 10 + 5 = 15 (0x0F)
     assert int(dut.uo_out.value) == 15, f"Expected 15, got {int(dut.uo_out.value)}"
     dut._log.info("Arithmetic instruction verified successfully.")
 
-
-@cocotb.test()
-async def test_stack_push_pop(dut):
-    """Test pushing and popping register values using the SRAM stack."""
+    ## 3. Test Stack PUSH and POP Operation
     dut._log.info("Running Test: Stack PUSH and POP Operation")
-
-    clock = Clock(dut.clk, 10, unit="us")
-    cocotb.start_soon(clock.start())
-
-    ## Wait for SRAM model initialization before starting tests
-    await wait_for_sram_ready(dut)
-
-    ## Reset the device under test
     await reset_dut(dut)
 
-    ## Program instructions:
-    ## LDI R0, 0x42
-    ## EXT_PUSH R0
-    ## LDI R0, 0x00
-    ## EXT_POP R1
-    ## EXT_GWRITE R1 -> port 2 (uo_out)
-    ## EXT_KIL
-    program = [
+    program_stack = [
         0x4042,
         0xF010,
         0x4000,
@@ -215,15 +166,10 @@ async def test_stack_push_pop(dut):
         0xF000,
     ]
 
-    ## Write program to SRAM and execute from start
-    await spi_write_program(dut, program, start_addr=0x00)
+    await spi_write_program(dut, program_stack, start_addr=0x00)
     await spi_exec(dut)
-
-    ## Wait for stack push/pop program to complete
     await ClockCycles(dut.clk, 350)
 
     dut._log.info(f"Stack Result on uo_out: {int(dut.uo_out.value)}")
-
-    ## Expecting popped value 0x42 (66)
     assert int(dut.uo_out.value) == 0x42, f"Expected 0x42, got {int(dut.uo_out.value)}"
     dut._log.info("Stack PUSH and POP verified successfully.")
