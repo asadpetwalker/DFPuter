@@ -234,6 +234,8 @@ always @(posedge clk) begin
                     ram_hold <= 1'b1;
                 end else begin
                     ram_hold <= 1'b0;
+                    op       <= ram_dout[7:4];
+                    regdest  <= ram_dout[2:0];
                     pc       <= pc + 8'd1;
                     state    <= `FETCH_LO;
                 end
@@ -244,17 +246,11 @@ always @(posedge clk) begin
                     ram_hold <= 1'b1;
                 end else begin
                     ram_hold <= 1'b0;
-                    op       <= ram_dout[7:4];
-                    regdest  <= ram_dout[2:0];
+                    opt1     <= ram_dout[7:4];
+                    opt2     <= ram_dout[3:0];
                     pc       <= pc + 8'd1;
-                    state    <= `FETCH_WAIT;
+                    state    <= `EXECUTE;
                 end
-            end
-
-            `FETCH_WAIT: begin
-                opt1  <= ram_dout[7:4];
-                opt2  <= ram_dout[3:0];
-                state <= `EXECUTE;
             end
 
             `EXECUTE: begin
