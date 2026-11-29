@@ -163,8 +163,8 @@ async def test_immediate_load_and_add(dut):
     ## Pass execute opcode to run from address 0x00
     await spi_exec(dut)
 
-    ## Wait for all instructions to fetch and execute from SRAM
-    await ClockCycles(dut.clk, 60)
+    ## Wait for all instructions to fetch and execute from SRAM (extended for gate-level unit delays)
+    await ClockCycles(dut.clk, 90)
 
     dut._log.info(f"Arithmetic Result on uo_out: {int(dut.uo_out.value)}")
 
@@ -204,8 +204,8 @@ async def test_stack_push_pop(dut):
     await spi_write_program(dut, program, start_addr=0x00)
     await spi_exec(dut)
 
-    ## Wait for stack push/pop program to complete
-    await ClockCycles(dut.clk, 70)
+    ## Wait for stack push/pop program to complete (extended for gate-level unit delays)
+    await ClockCycles(dut.clk, 100)
 
     dut._log.info(f"Stack Result on uo_out: {int(dut.uo_out.value)}")
 
