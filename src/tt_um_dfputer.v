@@ -82,15 +82,15 @@ assign uio_out = gpio_uio_out;
 assign uio_oe  = gpio_uio_oe;
 
 `ifdef SYNTH
-reg [7:0] sram_array [0:255];
+reg [7:0] sram_array [0:63];
 
 always @(posedge clk) begin
     if (!ram_cen && !ram_gwen) begin
-        sram_array[ram_addr] <= ram_din;
+        sram_array[ram_addr[5:0]] <= ram_din;
     end
 end
 
-assign ram_dout = ram_cen ? 8'h00 : sram_array[ram_addr];
+assign ram_dout = ram_cen ? 8'h00 : sram_array[ram_addr[5:0]];
 
 `else
 gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst (
