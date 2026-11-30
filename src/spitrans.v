@@ -21,7 +21,54 @@ module SpiController (
     output reg        halt_req
 );
 
-`include "defines.vh"
+// OPCODES
+localparam [3:0] NOP     = 4'h0;
+localparam [3:0] OP_NST  = 4'h1;
+localparam [3:0] OP_LD   = 4'h2;
+localparam [3:0] OP_ST   = 4'h3;
+localparam [3:0] OP_LDI  = 4'h4;
+
+localparam [3:0] OP_ADD  = 4'h5;
+localparam [3:0] OP_SUB  = 4'h6;
+
+localparam [3:0] OP_XOR  = 4'h7;
+localparam [3:0] OP_OR   = 4'h8;
+localparam [3:0] OP_AND  = 4'h9;
+localparam [3:0] OP_NOT  = 4'hA;
+localparam [3:0] OP_SHL  = 4'hB;
+localparam [3:0] OP_SHR  = 4'hC;
+
+localparam [3:0] OP_JZ   = 4'hD;
+localparam [3:0] OP_JNZ  = 4'hE;
+localparam [3:0] OP_EXT  = 4'hF;
+
+// SUBOPCODES
+localparam [3:0] OP_NST_MOV = 4'h0;
+localparam [3:0] OP_NST_CMP = 4'h1;
+localparam [3:0] OP_NST_KIL = 4'h2;
+
+localparam [3:0] EXT_KIL    = 4'h0;
+localparam [3:0] EXT_PUSH   = 4'h1;
+localparam [3:0] EXT_POP    = 4'h2;
+localparam [3:0] EXT_GREAD  = 4'h3;
+localparam [3:0] EXT_GWRITE = 4'h4;
+
+// STATES
+localparam [2:0] IDLE       = 3'd0;
+localparam [2:0] FETCH_HI   = 3'd1;
+localparam [2:0] FETCH_LO   = 3'd2;
+localparam [2:0] FETCH_WAIT = 3'd3;
+localparam [2:0] EXECUTE    = 3'd4;
+localparam [2:0] RETR_MRY   = 3'd5;
+localparam [2:0] KILL       = 3'd6;
+
+// SPI OPCODES
+localparam [7:0] SPI_NOP       = 8'h00;
+localparam [7:0] SPI_WRITE     = 8'h01;
+localparam [7:0] SPI_READ      = 8'h02;
+localparam [7:0] SPI_EXEC      = 8'h03;
+localparam [7:0] SPI_EXEC_ADDR = 8'h04;
+localparam [7:0] SPI_HALT      = 8'h05;
 
 localparam [2:0]
     SPI_ST_CMD     = 3'd0,
