@@ -62,7 +62,10 @@
       }
     }
   },
-  "PDN_MACRO_CONNECTIONS": [
-    "sram_inst VPWR VGND VDD VSS"
+"PDN_MACRO_CONNECTIONS": [
+    "sram_inst VPWR VPWR",
+    "sram_inst VGND VGND",
+    "sram_inst VDD VPWR",
+    "sram_inst VSS VGND"
   ]
 }

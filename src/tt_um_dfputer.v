@@ -135,7 +135,11 @@ gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst (
     .WEN  (ram_wen),
     .A    (ram_addr),
     .D    (ram_din),
-    .Q    (ram_dout)
+    .Q    (ram_dout),
+    .VPWR (VPWR),
+    .VGND (VGND),
+    .VDD  (VDD),
+    .VSS  (VSS)
 );
 
 SpiController spi_ctrl (
