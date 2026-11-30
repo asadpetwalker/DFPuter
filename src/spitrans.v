@@ -192,23 +192,23 @@ always @(posedge clk) begin
                     case (spi_state)
                         SPI_ST_CMD: begin
                             case (rx_byte)
-                                `SPI_WRITE: begin
+                                SPI_WRITE: begin
                                     is_write  <= 1'b1;
                                     spi_state <= SPI_ST_ADDR;
                                 end
-                                `SPI_READ: begin
+                                SPI_READ: begin
                                     is_write  <= 1'b0;
                                     spi_state <= SPI_ST_ADDR;
                                 end
-                                `SPI_EXEC: begin
+                                SPI_EXEC: begin
                                     exec_addr <= 8'h00;
                                     exec_req  <= 1'b1;
                                     spi_state <= SPI_ST_DONE;
                                 end
-                                `SPI_EXEC_ADDR: begin
+                                SPI_EXEC_ADDR: begin
                                     spi_state <= SPI_ST_EXEC_A;
                                 end
-                                `SPI_HALT: begin
+                                SPI_HALT: begin
                                     halt_req  <= 1'b1;
                                     spi_state <= SPI_ST_DONE;
                                 end
