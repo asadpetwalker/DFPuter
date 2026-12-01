@@ -16,7 +16,6 @@ project:
     - "tt_um_dfputer.v"
     - "dfcu.v"
     - "spitrans.v"
-    - "defines.vh"
 
 pinout:
   ui[0]: "Regdest [3]"

@@ -1,33 +1,39 @@
 {
+  "//": "Tiny Tapeout GF180MCU (gf180mcuD) config for 2x2 tiles with local 256x8 OCD SRAM",
+
   "PL_TARGET_DENSITY_PCT": 60,
-  "FP_PDN_CFG": "dir::pdn_cfg.tcl",
+
+  "PDN_CFG": "dir::pdn_cfg.tcl",
+
   "FP_MACRO_HORIZONTAL_HALO": 10,
   "FP_MACRO_VERTICAL_HALO": 10,
-  "FP_PDN_HORIZONTAL_HALO": 10,
-  "FP_PDN_VERTICAL_HALO": 10,
+  "PDN_HORIZONTAL_HALO": 10,
+  "PDN_VERTICAL_HALO": 10,
+
   "PDN_MACRO_CONNECTIONS": [
     "sram_inst VPWR VGND VDD VSS"
   ],
+
   "MACROS": {
     "gf180mcu_ocd_ip_sram__sram256x8m8wm1": {
       "gds": [
-        "pdk_dir::libs.ref/gf180mcu_ocd_ip_sram/gds/gf180mcu_ocd_ip_sram__sram256x8m8wm1.gds"
+        "dir::sram/cells/gf180mcu_ocd_ip_sram__sram256x8m8wm1/gf180mcu_ocd_ip_sram__sram256x8m8wm1.gds"
       ],
       "lef": [
-        "pdk_dir::libs.ref/gf180mcu_ocd_ip_sram/lef/gf180mcu_ocd_ip_sram__sram256x8m8wm1.lef"
+        "dir::sram/cells/gf180mcu_ocd_ip_sram__sram256x8m8wm1/gf180mcu_ocd_ip_sram__sram256x8m8wm1.lef"
       ],
       "vh": [
         "dir::sram_bb.v"
       ],
       "lib": {
         "*_tt_025C_3v30": [
-          "pdk_dir::libs.ref/gf180mcu_ocd_ip_sram/liberty/gf180mcu_ocd_ip_sram__sram256x8m8wm1__tt_025C_3v30.lib"
+          "dir::sram/cells/gf180mcu_ocd_ip_sram__sram256x8m8wm1/gf180mcu_ocd_ip_sram__sram256x8m8wm1__tt_025C_3v30.lib"
         ],
         "*_ss_125C_3v00": [
-          "pdk_dir::libs.ref/gf180mcu_ocd_ip_sram/liberty/gf180mcu_ocd_ip_sram__sram256x8m8wm1__ss_125C_3v00.lib"
+          "dir::sram/cells/gf180mcu_ocd_ip_sram__sram256x8m8wm1/gf180mcu_ocd_ip_sram__sram256x8m8wm1__ss_125C_3v00.lib"
         ],
         "*_ff_n40C_3v60": [
-          "pdk_dir::libs.ref/gf180mcu_ocd_ip_sram/liberty/gf180mcu_ocd_ip_sram__sram256x8m8wm1__ff_n40C_3v60.lib"
+          "dir::sram/cells/gf180mcu_ocd_ip_sram__sram256x8m8wm1/gf180mcu_ocd_ip_sram__sram256x8m8wm1__ff_n40C_3v60.lib"
         ]
       },
       "instances": {
