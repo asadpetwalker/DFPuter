@@ -13,7 +13,7 @@ project:
   top_module:   "tt_um_dfputer"
 
   source_files:
-    - "tt_um_dfputer.v"
+    - "project.v"
     - "dfcu.v"
     - "spitrans.v"
 
