@@ -41,7 +41,6 @@ jobs:
     needs: gds
     runs-on: ubuntu-24.04
     permissions:
-      contents: read
       pages: write      # to deploy to Pages
       id-token: write   # to verify the deployment originates from an appropriate source
     steps:

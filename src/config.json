@@ -1,13 +1,7 @@
 {
-  "CLOCK_PORT": "clk",
+  "PL_TARGET_DENSITY_PCT": 60,
   "CLOCK_PERIOD": 50,
-  "RUN_CTS": true,
-
-  "FP_SIZING": "absolute",
-  "DESIGN_IS_CORE": false,
-  "FP_PDN_MULTILAYER": false,
-  "GRT_ALLOW_CONGESTION": true,
-  "PL_TARGET_DENSITY_PCT": 20,
+  "CLOCK_PORT": "clk",
 
   "PDN_CFG": "dir::pdn_cfg.tcl",
   "PDN_OBSTRUCTIONS": [
@@ -52,5 +46,21 @@
         }
       }
     }
-  }
+  },
+
+  "RUN_KLAYOUT_XOR": 0,
+  "RUN_KLAYOUT_DRC": 0,
+  "DESIGN_REPAIR_BUFFER_OUTPUT_PORTS": 0,
+  "TOP_MARGIN_MULT": 1,
+  "BOTTOM_MARGIN_MULT": 1,
+  "LEFT_MARGIN_MULT": 6,
+  "RIGHT_MARGIN_MULT": 6,
+  "FP_SIZING": "absolute",
+  "GRT_ALLOW_CONGESTION": 1,
+  "FP_IO_HLENGTH": 2,
+  "FP_IO_VLENGTH": 2,
+  "RUN_CTS": 1,
+  "FP_PDN_MULTILAYER": 0,
+  "MAGIC_DEF_LABELS": 0,
+  "MAGIC_WRITE_LEF_PINONLY": 1
 }
