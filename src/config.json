@@ -1,5 +1,5 @@
 {
-  "PL_TARGET_DENSITY_PCT": 60,
+  "PL_TARGET_DENSITY_PCT": 20,
   "CLOCK_PERIOD": 50,
   "CLOCK_PORT": "clk",
 
