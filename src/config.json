@@ -7,7 +7,7 @@
   "DESIGN_IS_CORE": false,
   "FP_PDN_MULTILAYER": false,
   "GRT_ALLOW_CONGESTION": true,
-  "PL_TARGET_DENSITY_PCT": 60,
+  "PL_TARGET_DENSITY_PCT": 20,
 
   "PDN_CFG": "dir::pdn_cfg.tcl",
   "PDN_OBSTRUCTIONS": [
