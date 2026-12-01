@@ -2,6 +2,7 @@
   "CLOCK_PORT": "clk",
   "CLOCK_PERIOD": 50,
   "RUN_CTS": true,
+  "RT_CLOCK_MAX_LAYER": "Metal3",
 
   "FP_SIZING": "absolute",
   "DESIGN_IS_CORE": false,
@@ -44,7 +45,7 @@
       },
       "instances": {
         "sram_inst": {
-          "location": [20, 78],
+          "location": [30, 72],
           "orientation": "N"
         }
       }
