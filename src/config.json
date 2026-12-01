@@ -1,19 +1,20 @@
 {
-  "//": "Tiny Tapeout GF180MCU (gf180mcuD) config for 2x2 tiles with local 256x8 OCD SRAM",
-
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 50,
+  "RUN_CTS": true,
+  "FP_SIZING": "absolute",
+  "DESIGN_IS_CORE": false,
+  "FP_PDN_MULTILAYER": false,
+  "GRT_ALLOW_CONGESTION": true,
   "PL_TARGET_DENSITY_PCT": 60,
-
   "PDN_CFG": "dir::pdn_cfg.tcl",
-
   "FP_MACRO_HORIZONTAL_HALO": 10,
   "FP_MACRO_VERTICAL_HALO": 10,
   "PDN_HORIZONTAL_HALO": 10,
   "PDN_VERTICAL_HALO": 10,
-
   "PDN_MACRO_CONNECTIONS": [
     "sram_inst VPWR VGND VDD VSS"
   ],
-
   "MACROS": {
     "gf180mcu_ocd_ip_sram__sram256x8m8wm1": {
       "gds": [
@@ -38,7 +39,7 @@
       },
       "instances": {
         "sram_inst": {
-          "location": [25, 45],
+          "location": [30, 50],
           "orientation": "N"
         }
       }
