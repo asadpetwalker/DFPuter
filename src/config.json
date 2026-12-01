@@ -1,6 +1,6 @@
 {
   "CLOCK_PORT": "clk",
-  "CLOCK_PERIOD": 30,
+  "CLOCK_PERIOD": 50,
   "RUN_CTS": true,
   "FP_SIZING": "absolute",
   "DESIGN_IS_CORE": false,
