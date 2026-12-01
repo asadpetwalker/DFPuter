@@ -1,6 +1,3 @@
 [submodule "src/sram"]
 	path = src/sram
 	url = https://github.com/RTimothyEdwards/gf180mcu_ocd_ip_sram.git
-[submodule "tt"]
-	path = tt
-	url = https://github.com/TinyTapeout/tt-support-tools
