@@ -6,7 +6,7 @@ project:
   discord:      "asadpetwalker"
   description:  "8-bit CPU"
   language:     "Verilog"
-  clock_hz:     20000000
+  clock_hz:     50000000
 
   tiles:        "2x2"
 

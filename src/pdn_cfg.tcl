@@ -43,7 +43,8 @@ if { [info exists ::env(FP_PDN_VSPACING)] } {
         -pitch $::env(FP_PDN_VPITCH) \
         -offset $::env(FP_PDN_VOFFSET) \
         -spacing $::env(FP_PDN_VSPACING) \
-        -starts_with POWER
+        -starts_with POWER \
+        -extend_to_boundary
 } else {
     add_pdn_stripe \
         -grid stdcell_grid \
@@ -51,9 +52,9 @@ if { [info exists ::env(FP_PDN_VSPACING)] } {
         -width $::env(FP_PDN_VWIDTH) \
         -pitch $::env(FP_PDN_VPITCH) \
         -offset $::env(FP_PDN_VOFFSET) \
-        -starts_with POWER
+        -starts_with POWER \
+        -extend_to_boundary
 }
-
 if { $::env(FP_PDN_ENABLE_RAILS) == 1 } {
     add_pdn_stripe \
         -grid stdcell_grid \
@@ -77,3 +78,5 @@ define_pdn_grid \
 add_pdn_connect \
     -grid macro \
     -layers "Metal3 $::env(FP_PDN_VERTICAL_LAYER)"
+
+    
