@@ -7,7 +7,7 @@
   "PDN_EXTEND_TO": "boundary",
   "FP_PDN_MULTILAYER": false,
   "GRT_ALLOW_CONGESTION": true,
-  "PL_TARGET_DENSITY_PCT": 40,
+  "PL_TARGET_DENSITY_PCT": 60,
   "PDN_CFG": "dir::pdn_cfg.tcl",
   "FP_MACRO_HORIZONTAL_HALO": 10,
   "FP_MACRO_VERTICAL_HALO": 10,
@@ -40,7 +40,7 @@
       },
       "instances": {
         "sram_inst": {
-          "location": [30, 50],
+          "location": [20, 78],
           "orientation": "N"
         }
       }
